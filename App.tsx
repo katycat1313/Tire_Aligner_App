@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AlignmentResults, WheelAlignmentData, WheelOrientation } from './src/utils/alignmentMath';
 import { VehicleProfile, VehicleSpecs } from './src/constants/vehicleSpecs';
+import { WheelPosition } from './src/constants/adjustmentGuide';
 
 import WelcomeScreen from './src/screens/WelcomeScreen';
 import VehicleSetupScreen from './src/screens/VehicleSetupScreen';
@@ -14,16 +15,34 @@ import ResultsScreen from './src/screens/ResultsScreen';
 import WheelDetailScreen from './src/screens/WheelDetailScreen';
 
 export type RootStackParamList = {
-  Welcome: undefined;
-  VehicleSetup: undefined;
+  Welcome: { vehicleProfile?: VehicleProfile } | undefined;
+  VehicleSetup: { vehicleProfile?: VehicleProfile } | undefined;
   Calibration: { vehicleProfile: VehicleProfile };
-  MeasurementFlow: { vehicleProfile: VehicleProfile; baseline: WheelOrientation };
-  Results: { results: AlignmentResults; vehicleProfile: VehicleProfile };
+  MeasurementFlow: {
+    vehicleProfile: VehicleProfile;
+    baseline?: WheelOrientation;
+    frameRailCenterlineHeading?: number;
+    quickWheel?: WheelPosition;
+    initialStepIndex?: number;
+  };
+  Results: {
+    results: AlignmentResults;
+    vehicleProfile: VehicleProfile;
+    baseline: WheelOrientation;
+    rawOrientations?: {
+      frontLeft: WheelOrientation;
+      frontRight: WheelOrientation;
+      rearLeft: WheelOrientation;
+      rearRight: WheelOrientation;
+    };
+  };
   WheelDetail: {
     wheelKey: string;
     wheelData: WheelAlignmentData;
     vehicleProfile: VehicleProfile;
     specs: VehicleSpecs;
+    baseline?: WheelOrientation;
+    rawWheelOrientation?: WheelOrientation;
   };
 };
 
@@ -51,7 +70,7 @@ export default function App() {
           <Stack.Screen
             name="VehicleSetup"
             component={VehicleSetupScreen}
-            options={{ title: 'Vehicle Setup' }}
+            options={{ title: 'Trail Boss Z71 Setup' }}
           />
           <Stack.Screen
             name="Calibration"
@@ -61,12 +80,12 @@ export default function App() {
           <Stack.Screen
             name="MeasurementFlow"
             component={MeasurementFlowScreen}
-            options={{ title: 'Measuring', headerBackVisible: false }}
+            options={{ title: 'Measuring' }}
           />
           <Stack.Screen
             name="Results"
             component={ResultsScreen}
-            options={{ title: 'Alignment Results', headerBackVisible: false }}
+            options={{ title: 'Alignment Results' }}
           />
           <Stack.Screen
             name="WheelDetail"

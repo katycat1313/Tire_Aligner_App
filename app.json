@@ -13,17 +13,30 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.truckstuff.alignment",
       "infoPlist": {
-        "NSMotionUsageDescription": "This app uses your phone's motion sensors to measure wheel alignment angles."
+        "NSMotionUsageDescription": "This app uses your phone's motion sensors to measure wheel alignment angles.",
+        "NSMicrophoneUsageDescription": "This app uses your microphone for conversational voice commands and AI alignment coaching."
       }
     },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#0f1117"
       },
-      "package": "com.truckstuff.alignment"
+      "package": "com.truckstuff.alignment",
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "bundler": "metro"
     },
     "plugins": [
-      "expo-sensors"
+      "expo-sensors",
+      [
+        "expo-av",
+        {
+          "microphonePermission": "Allow Truck Alignment to access your microphone for conversational AI voice coaching."
+        }
+      ]
     ]
   }
 }
