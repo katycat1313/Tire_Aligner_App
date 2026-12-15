@@ -7,6 +7,7 @@ import {
   SafeAreaView,
   StatusBar,
   ScrollView,
+  Platform,
 } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
@@ -60,6 +61,12 @@ export default function WelcomeScreen({ navigation, route }: Props) {
   }, []);
 
   async function requestAllPermissions() {
+    if (Platform.OS === 'web') {
+      setMotionAvailable(true);
+      setMicGranted(true);
+      return;
+    }
+
     try {
       const audioPerm = await Audio.requestPermissionsAsync();
       setMicGranted(audioPerm.status === 'granted');

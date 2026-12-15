@@ -22,19 +22,35 @@ let latestMag: Vector3 | null = null;
 let magSubscription: { remove: () => void } | null = null;
 
 export function startSensor(): void {
-  DeviceMotion.setUpdateInterval(SAMPLE_INTERVAL_MS);
-  Magnetometer.setUpdateInterval(SAMPLE_INTERVAL_MS);
-  if (!magSubscription) {
-    magSubscription = Magnetometer.addListener((mag: MagnetometerMeasurement) => {
-      latestMag = { x: mag.x, y: mag.y, z: mag.z };
-    });
+  try {
+    DeviceMotion.setUpdateInterval(SAMPLE_INTERVAL_MS);
+  } catch {
+    // ignore on platforms where setUpdateInterval is unsupported (e.g. Web)
+  }
+  try {
+    Magnetometer.setUpdateInterval(SAMPLE_INTERVAL_MS);
+    if (!magSubscription) {
+      magSubscription = Magnetometer.addListener((mag: MagnetometerMeasurement) => {
+        latestMag = { x: mag.x, y: mag.y, z: mag.z };
+      });
+    }
+  } catch {
+    // ignore if Magnetometer isn't available on this platform
   }
 }
 
 export function stopSensor(): void {
-  DeviceMotion.removeAllListeners();
-  if (magSubscription) {
-    magSubscription.remove();
+  try {
+    DeviceMotion.removeAllListeners();
+  } catch {
+    // expo-sensors Web does not implement _nativeModule.removeAllListeners
+  }
+  try {
+    if (magSubscription) {
+      magSubscription.remove();
+      magSubscription = null;
+    }
+  } catch {
     magSubscription = null;
   }
   latestMag = null;
@@ -139,30 +155,35 @@ export function captureSamples(
       onProgress(0, 'settling');
     }
 
-    const subscription = DeviceMotion.addListener((measurement) => {
-      const now = Date.now();
-      if (!settled) {
-        if (now - startTime < settleMs) {
-          return;
+    let subscription: { remove: () => void } = { remove: () => {} };
+    try {
+      subscription = DeviceMotion.addListener((measurement) => {
+        const now = Date.now();
+        if (!settled) {
+          if (now - startTime < settleMs) {
+            return;
+          }
+          settled = true;
+          samplingStartTime = now;
         }
-        settled = true;
-        samplingStartTime = now;
-      }
 
-      const orientation = motionToOrientation(measurement);
-      if (orientation == null) return;
+        const orientation = motionToOrientation(measurement);
+        if (orientation == null) return;
 
-      samples.push(orientation);
-      const elapsed = now - samplingStartTime;
-      onProgress(Math.min(elapsed / CAPTURE_DURATION_MS, 1.0), 'sampling');
+        samples.push(orientation);
+        const elapsed = now - samplingStartTime;
+        onProgress(Math.min(elapsed / CAPTURE_DURATION_MS, 1.0), 'sampling');
 
-      if (samples.length >= SAMPLES_TO_COLLECT) {
-        clearTimeout(timeoutId);
-        if (webSimInterval) clearInterval(webSimInterval);
-        subscription.remove();
-        resolve({ samples, durationMs: Date.now() - samplingStartTime });
-      }
-    });
+        if (samples.length >= SAMPLES_TO_COLLECT) {
+          clearTimeout(timeoutId);
+          if (webSimInterval) clearInterval(webSimInterval);
+          subscription.remove();
+          resolve({ samples, durationMs: Date.now() - samplingStartTime });
+        }
+      });
+    } catch {
+      // ignore if native listener throws on web
+    }
 
     // Desktop web browsers have no physical IMU; simulate realistic Trail Boss sensor stream for preview/portfolio
     if (Platform.OS === 'web') {
@@ -215,13 +236,18 @@ export function subscribeToLiveOrientation(
   let simTimer: ReturnType<typeof setInterval> | null = null;
   let tick = 0;
 
-  const sub = DeviceMotion.addListener((m) => {
-    const o = motionToOrientation(m);
-    if (o) {
-      receivedReal = true;
-      callback(o);
-    }
-  });
+  let sub: { remove: () => void } = { remove: () => {} };
+  try {
+    sub = DeviceMotion.addListener((m) => {
+      const o = motionToOrientation(m);
+      if (o) {
+        receivedReal = true;
+        callback(o);
+      }
+    });
+  } catch {
+    // ignore on platforms without native DeviceMotion listener
+  }
 
   if (Platform.OS === 'web') {
     const startSim = setTimeout(() => {
@@ -250,7 +276,11 @@ export function subscribeToLiveOrientation(
       remove: () => {
         clearTimeout(startSim);
         if (simTimer) clearInterval(simTimer);
-        sub.remove();
+        try {
+          sub.remove();
+        } catch {
+          // ignore
+        }
       },
     };
   }
