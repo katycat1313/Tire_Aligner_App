@@ -13,7 +13,7 @@
     "@expo/metro-runtime": "~3.2.3",
     "@react-native-async-storage/async-storage": "1.23.1",
     "@react-navigation/native": "^6.1.17",
-    "@react-navigation/native-stack": "^7.17.6",
+    "@react-navigation/native-stack": "^6.11.0",
     "@react-navigation/stack": "^6.3.29",
     "expo": "~51.0.0",
     "expo-av": "~14.0.7",
